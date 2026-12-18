@@ -35,8 +35,7 @@ export interface PlayHudState {
   stage: number;
   daily: boolean;
   isBoss: boolean;
-  nearbyStump: boolean;
-  nearbySign: string | null;
+  hint: { x: number; y: number; key: string; text: string } | null;
   toast: string | null;
 }
 
@@ -665,9 +664,9 @@ export class ForestUI {
                 <small class="boss-tip" data-hud="bossTip"></small>
               </div>
               <div class="hud-toast" data-hud="toast" role="status" aria-live="polite"></div>
+              <div class="interact-chip node-hint" data-hud="interact" role="status" hidden><kbd data-hud="actionKey"></kbd><span data-hud="interactText"></span></div>
               <div class="hud-bottom">
                 <div class="mechanic-chip"><span class="micro-label" data-hud="weatherShort"></span><p data-hud="mechanic"></p></div>
-                <div class="interact-chip" data-hud="interact" hidden><kbd data-hud="actionKey">E</kbd><span data-hud="interactText"></span></div>
                 <div class="skill-chip" data-hud="skill">
                   <span class="skill-key">Q</span>
                   <div><span class="micro-label">天气铃 · 1 格能量</span><strong data-hud="skillName"></strong><small data-hud="skillDesc"></small></div>
@@ -724,32 +723,14 @@ export class ForestUI {
     const weather = WEATHER_INFO[snapshot.weather];
     const next = WEATHER_INFO[snapshot.nextWeather];
     const isBossAlive = hud.isBoss && snapshot.bossMaxHp > 0 && snapshot.bossHp > 0;
-    const stump = hud.nearbyStump;
-    const first = !hud.daily && hud.chapter === 0 && hud.stage === 0;
-    const tutorial =
-      first && snapshot.x < 48
-        ? '向右走，靠近树桩'
-        : first && ((snapshot.x > 320 && snapshot.x < 371) || (snapshot.x > 884 && snapshot.x < 934))
-          ? '按住跳跃，越过溪流'
-          : '';
-    const key = stump
-      ? 'E'
-      : snapshot.atFlower
-        ? 'Q'
-        : tutorial
-          ? snapshot.x < 48
-            ? '→'
-            : this.root.querySelector('.touch-enabled')
-              ? '▲'
-              : '空格'
-          : '◆';
-    const interactText = stump
-      ? '砍树桩 · +2 原木'
-      : snapshot.atFlower
-        ? snapshot.energy < 1
-          ? '等待回能，或拾取蓝色结晶'
-          : '摇响天气铃，唤醒花台'
-        : (hud.nearbySign ?? tutorial);
+    const key = hud.hint?.key ?? '';
+    const interactText = hud.hint?.text ?? '';
+    // Camera movement doesn't invalidate the HUD text cache.
+    const chip = this.playEls.interact;
+    if (chip && hud.hint) {
+      chip.style.setProperty('--node-x', `${hud.hint.x.toFixed(2)}vw`);
+      chip.style.setProperty('--node-y', `${hud.hint.y.toFixed(2)}vh`);
+    }
     const progress = Math.floor(100 * Math.min(1, snapshot.x / snapshot.goalX));
     const toast = hud.toast ?? '';
     const hudKey = [

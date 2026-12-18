@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 import { checkCampaign, checkFirstJourney } from './journey.test.mjs';
 
 const ROOT = process.cwd();
-const ARTIFACTS = path.join(ROOT, 'artifacts');
+const ARTIFACTS = process.env.SMOKE_ARTIFACTS ?? path.join(ROOT, 'artifacts');
 async function getFreePort() {
   return new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -28,7 +28,9 @@ async function getFreePort() {
 
 const PORT = process.env.SMOKE_PORT ? Number(process.env.SMOKE_PORT) : await getFreePort();
 const BASE_URL = `http://127.0.0.1:${PORT}/?manual=1`;
-const CHROME_PATH = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME_PATH = process.env.CHROME_PATH ?? (process.platform === 'win32'
+  ? path.join(process.env.ProgramFiles ?? 'C:/Program Files', 'Google/Chrome/Application/chrome.exe')
+  : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 
 async function waitForServer(url, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
@@ -99,9 +101,10 @@ async function screenshot(page, name) {
   });
 }
 
+const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const server = spawn(
-  path.join(ROOT, 'node_modules', '.bin', 'vite'),
-  ['preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
+  process.execPath,
+  [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
   {
     cwd: ROOT,
     detached: process.platform !== 'win32',

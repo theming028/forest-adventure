@@ -155,8 +155,7 @@ function hudState(): PlayHudState {
     stage: state.stage,
     daily: state.daily,
     isBoss: state.isBoss,
-    nearbyStump: Boolean(sim?.getNearbyStump()),
-    nearbySign: sim?.getNearbySign() ?? null,
+    hint: sim ? renderer.projectHint(sim, touchCapable) : null,
     toast: state.toast,
   };
 }

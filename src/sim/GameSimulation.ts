@@ -840,6 +840,21 @@ export class GameSimulation {
         if (moveDir !== 0) p.facing = moveDir;
         p.vx *= 0.45;
         this.sfx('slash');
+      } else if (interactPressed && this.groveAction() === 'bounce') {
+        this.grove.launch = this.time;
+        p.vy = this.weather.current === 'rain' ? -312 : -290;
+        p.vx = p.coyote = p.jumpBuffer = 0;
+        p.grounded = false;
+        p.state = 'jump';
+        p.stateTime = 0;
+        this.sfx('jump');
+        this.burst(this.grove.mushroom, 130, '#fff89c', 14, 'spark', 44, 60);
+      } else if (interactPressed && this.groveAction() === 'rescue') {
+        this.grove.savedAt = this.time;
+        p.hp = Math.min(p.maxHp, p.hp + 1);
+        this.burst(this.grove.tree, 145, '#ff9372', 16, 'magic', 56, 90);
+        this.sfx('collect');
+        this.emit('toast', '松果得救了！它送你一颗心，陪你走到图腾');
       } else if (interactPressed && this.findStumpNear()) {
         const stump = this.findStumpNear();
         if (stump) {
@@ -908,6 +923,14 @@ export class GameSimulation {
 
     this.applyUpdrafts(dt);
     this.movePlayer(dt);
+    const g = this.grove;
+    if (!g.chest && this.time - g.launch < 1 && Math.abs(p.x + p.w/2 - g.mushroom) < 26 && p.y + p.h <= 80) {
+      g.chest = true;
+      this.reward.logs += 3;
+      this.sfx('collect');
+      this.burst(g.mushroom, 64, '#ffe577', 24, 'spark', 75, 95);
+      this.emit('toast', '发现云朵宝箱！原木 +3');
+    }
 
     if (p.y > VIEW_H + 28) this.fallRespawn();
 
@@ -1111,7 +1134,8 @@ export class GameSimulation {
       const nextPhase = ratio <= 0.33 ? 2 : ratio <= 0.66 ? 1 : 0;
       if (nextPhase > e.phase) {
         e.phase = nextPhase;
-        e.cooldown = 0.45;
+        // A phase change can hasten the next move, never postpone a ready one.
+        e.cooldown = Math.min(e.cooldown, 0.15);
         this.emit('bossPhase', String(e.phase));
         this.sfx('boss');
         this.addShake(0.36);
@@ -2030,6 +2054,55 @@ export class GameSimulation {
         Math.abs(p.x + p.w / 2 - o.x - o.w / 2) <= 56 &&
         Math.abs(p.y + p.h - o.groundY) < 48,
     );
+  }
+
+  readonly grove = { mushroom: 248, tree: 1104, launch: -10, savedAt: -10, chest: false };
+
+  private groveAction() {
+    const p = this.player, g = this.grove;
+    if (this.level.id !== 'c0-s0' || this.level.daily || !p.grounded) return null;
+    const x = p.x + p.w / 2, y = p.y + p.h;
+    if (!g.chest && Math.abs(x-g.mushroom) <= 22 && Math.abs(y-130) < 3) return 'bounce';
+    if (g.savedAt < 0 && Math.abs(x-g.tree) <= 26 && Math.abs(y-184) < 3) return 'rescue';
+    return null;
+  }
+
+  nodeHint() {
+    if (this.status !== 'playing') return null;
+    const p = this.player, cx = p.x + p.w / 2, feet = p.y + p.h;
+    const hint = (x: number, y: number, key: string, text: string) => ({ x, y, key, text });
+    const action = this.groveAction();
+    if (action === 'bounce') return hint(this.grove.mushroom, 87, 'E', '蘑菇弹跳 · 寻找宝箱');
+    if (action === 'rescue') return hint(this.grove.tree, 112, 'E', '摇树救下小松鼠');
+    const stump = this.getNearbyStump();
+    if (stump) return hint(stump.x, stump.groundY - 35, 'E', '采木 · +2 原木');
+    const flower = this.nearbyFlower();
+    if (flower) {
+      const x = flower.x + 17, y = flower.groundY - 44;
+      if (p.energy < 1) return hint(x, y, '', '拾取蓝色结晶补充能量');
+      if (p.skillCooldown > 0) return hint(x, y, '', `天气铃还需 ${Math.ceil(p.skillCooldown)} 秒`);
+      return hint(x, y, 'Q', '摇铃唤醒花台');
+    }
+    if (!p.grounded) return null;
+    const bloom = this.weatherObjects.find(o => o.kind === 'bellflower' && o.charged &&
+      Math.abs(cx - o.x - 17) < 44 && Math.abs(feet - o.groundY) < 6);
+    if (bloom) return hint(bloom.x + 17, bloom.groundY - 52, '空格', '跳上花台');
+    if (!this.level.isBoss) {
+      const goal = this.level.goal;
+      if (cx >= goal.x - 64 && !this.goalActivated) return hint(goal.x, goal.groundY - 54, '→', '走近图腾通关');
+      const edge = this.platforms.find(v => v.solid && Math.abs(v.y - feet) < 3 &&
+        cx >= v.x && v.x + v.w - cx <= 48 && v.x + v.w >= cx && v.x + v.w < goal.x &&
+        !this.platforms.some(next => next.solid && next.x === v.x + v.w));
+      if (edge) return hint(edge.x + edge.w, edge.y - 34, '空格', '按住跳过缺口');
+    }
+    const enemy = this.enemies.find(e => !e.dead && !e.isBoss && Math.abs(e.x - cx) < 56 && Math.abs(e.y - feet) < 50);
+    if (enemy) return hint(enemy.x, enemy.y - enemy.h - 15, 'J', '挥剑 · K 翻滚');
+    const cp = this.checkpoints.find(c => !c.activated && c.x > this.level.playerSpawn.x + 20 && Math.abs(cx - c.x) < 36);
+    if (cp) return hint(cp.x + 5, cp.groundY - 42, '→', '经过灯笼激活复活点');
+    const sign = this.level.signs.find(s => Math.abs(s.x - cx) < 42);
+    if (sign) return sign.text.includes('挥剑') ? hint(sign.x, sign.groundY - 36, 'J', '挥剑 · K 翻滚') : hint(sign.x, sign.groundY - 36, '', sign.text);
+    if (!this.level.isBoss && cx < 52) return hint(54, feet - 34, '→', '向右移动');
+    return null;
   }
 
   getNearbySign(): string | null {

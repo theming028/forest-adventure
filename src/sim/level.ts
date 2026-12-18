@@ -86,7 +86,7 @@ export interface LevelData {
   goal: GoalDef;
   playerSpawn: { x: number; y: number };
   weatherSequence: WeatherType[];
-  weatherDuration?: number;
+  weatherDuration: number;
   hint: string;
 }
 
@@ -302,7 +302,7 @@ export function buildLevel(chapter: number, stage: number, daily = false, dailyS
       goal: { x: 1176, groundY: GROUND_Y },
       playerSpawn: { x: 28, y: GROUND_Y - PLAYER_HEIGHT },
       weatherSequence: ['sunny', 'rain'],
-      weatherDuration: 8,
+      weatherDuration: 30,
       hint: '在花苞旁摇铃，跳上花台寻找年轮木。',
     };
   }
@@ -464,7 +464,7 @@ export function buildLevel(chapter: number, stage: number, daily = false, dailyS
     goal,
     playerSpawn: { x: 28, y: GROUND_Y - PLAYER_HEIGHT },
     weatherSequence: seq,
-    weatherDuration: daily ? 5 : 11,
+    weatherDuration: 30,
     hint: chapterDef.hint,
   };
 }
@@ -578,7 +578,7 @@ function buildBossLevel(chapterDef: (typeof CHAPTERS)[number], seed: number): Le
     goal: { x: 362, groundY: GROUND_Y },
     playerSpawn: { x: 28, y: GROUND_Y - PLAYER_HEIGHT },
     weatherSequence: [...chapterDef.bossSequence],
-    weatherDuration: 8,
+    weatherDuration: 30,
     hint: `Boss 弱点：${chapterDef.hint}`,
   };
 }

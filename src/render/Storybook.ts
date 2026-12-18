@@ -215,19 +215,27 @@ export function drawHero(
   oval(c, -5, -8, 2.2, 3.1, ink);
   oval(c, -5, -8.5, 1.8, 2.4, '#c17435');
   oval(c, -5, -9, 0.75, 0.75, '#ffe49c');
-  // Warm porcelain face, ears and acorn hood.
-  oval(c, 0, -18, 8.2, 7.7, ink);
-  oval(c, 0.2, -18.3, 7.5, 7, '#9f4e2c');
-  oval(c, 1.4, -17.5, 6.4, 5.6, '#ffda98');
-  oval(c, -5, -17, 1.7, 1.7, '#ee9655');
-  oval(c, -1, -16, 1.5, 0.8, '#ff8a6e');
-  oval(c, 6.4, -16, 1, 0.6, '#ff8a6e');
-  for (const a of [0.3, 5.2]) {
-    const closed = hurt || t % 4.8 > 4.66;
-    oval(c, a, -17.6, 1, closed ? 0.25 : 1.55, ink);
-    if (!closed) oval(c, a + 0.24, -18.27, 0.32, 0.43, '#fff');
+  // Oversized acorn hood, soft cheeks and glossy, expressive eyes.
+  c.save();
+  c.translate(0, -10);
+  c.scale(1.47, 1.17);
+  c.translate(0, 10);
+  oval(c, 0, -18, 8.5, 7.8, ink);
+  oval(c, 0, -18.3, 7.75, 7, '#b85529');
+  oval(c, 0.8, -17.2, 6.9, 5.65, '#ffe2b5');
+  for (const side of [-1, 1]) {
+    const a = 1.1 + side * 3.25;
+    oval(c, a + side * 1.25, -15.7, 1.45, 0.85, '#ff9383');
+    if (hurt || t % 4.8 > 4.66) path(c, `M${a-1} -17q1 -1.5 2 0`, null, ink, .65);
+    else {
+      oval(c, a, -17.6, 1.52, 2.22, ink);
+      oval(c, a, -16.6, .94, .72, '#b55a37');
+      oval(c, a-.43, -18.5, .6, .66, '#fff');
+      oval(c, a+.56, -17.2, .28, .32, '#fff');
+    }
   }
-  path(c, 'M2 -15.4 Q2.7 -14.6 3.5 -15.5', null, ink, 0.43);
+  if (air) oval(c, 1.2, -15, .7, .85, ink);
+  else path(c, 'M0 -15.4 Q1 -13.7 2.3 -15.4', null, ink, .5);
   path(c, 'M-5 -14 Q0 -12 5 -13 L6 -10 Q0 -9 -6 -11Z', '#ff5331', ink, 0.7);
   oval(c, 4, -10.7, 1.45, 1.55, '#8b4127');
   oval(c, 4, -11, 1.1, 1.1, '#ffdb63');
@@ -247,6 +255,7 @@ export function drawHero(
   path(c, 'M1 -4 Q3 -10 10 -8 Q8 -2 1 -4Z', '#97d438', '#264934', 0.65);
   path(c, 'M-1 -3 Q-6 -2 -7 -7 Q-2 -8 -1 -3Z', '#65ac45', '#264934', 0.6);
   path(c, 'M1 -4L7 -7', null, '#eaff87', 0.65);
+  c.restore();
   c.restore();
   c.save();
   c.translate(4, -8);
@@ -516,9 +525,14 @@ export function creature(c: Ctx, e: Enemy, t: number) {
     oval(c, -8, -10, 1, 1, '#b2ffff');
   }
   for (const x of [-2.8, 5.1]) {
-    oval(c, x, -11, 2.45, dizzy ? 0.6 : 2.6, ink);
-    oval(c, x + 0.24, -11, 1.5, dizzy ? 0.42 : 1.7, charged ? '#ff6127' : '#ffeb88');
-    if (!dizzy) path(c, `M${x - 2} ${x < 0 ? -15 : -13}l4 ${x < 0 ? 2 : -2}`, null, ink, 1.2);
+    oval(c, x + Math.sign(x)*2.1, -7.8, 2, 1, '#ff9298');
+    oval(c, x, -11, 2.9, dizzy ? 0.6 : 3.45, ink);
+    if (!dizzy) {
+      oval(c, x, -9.8, 1.9, 1.5, charged ? '#ff6127' : '#a378ae');
+      oval(c, x-.8, -12.5, 1.08, 1.18, '#fff');
+      oval(c, x+.9, -10.7, .55, .55, '#fff');
+      if (charged || boss) path(c, `M${x - 2} ${x < 0 ? -16 : -14}l4 ${x < 0 ? 2 : -2}`, null, ink, 1.2);
+    }
   }
   if (boss) {
     path(c, 'M-7 -22L-9 -30L-4 -27L0 -33L4 -27L9 -30L7 -22Z', '#ffb238', ink, 0.9);

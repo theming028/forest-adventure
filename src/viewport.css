@@ -720,3 +720,55 @@ body:has(.display-toggle) #app .hud-top {
     bottom: max(4dvh, var(--safe-bottom));
   }
 }
+
+#app .game-screen .interact-chip.node-hint {
+  --margin: min(158px, 47vw);
+  --anchor: clamp(var(--margin), var(--node-x), 100vw - var(--margin));
+  position: fixed;
+  left: var(--anchor);
+  top: max(116px, var(--node-y));
+  bottom: auto;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(300px, 90vw);
+  box-sizing: border-box;
+  pointer-events: none;
+  background: #302637f5;
+  color: #fff6dc;
+  border: 2px solid var(--gold);
+  border-radius: 17px;
+  box-shadow: 0 4px 12px #25192866;
+  padding: 7px 15px;
+  gap: 10px;
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: normal;
+  overflow: visible;
+}
+#app .game-screen .interact-chip.node-hint span {
+  display: block;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+}
+#app .game-screen .node-hint kbd {
+  flex: none;
+  padding-inline: 7px;
+  min-width: 1.65em;
+  height: 1.65em;
+  font-size: 1.12em;
+  font-weight: 900;
+  color: #302637;
+}
+#app .game-screen .node-hint span { font-size: inherit; }
+#app .node-hint kbd:empty { display: none; }
+#app .node-hint::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: clamp(14px, 50% + var(--node-x) - var(--anchor), 100% - 14px);
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 8px solid var(--gold);
+}

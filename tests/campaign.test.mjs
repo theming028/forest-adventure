@@ -3,6 +3,7 @@ import { createServer } from 'vite';
 // Load the project's TypeScript directly, without a browser or mutable save file.
 const server = await createServer({
   configFile: false,
+  optimizeDeps: { noDiscovery: true, include: [] },
   server: { middlewareMode: true, hmr: false, watch: null },
   appType: 'custom',
 });
@@ -11,6 +12,30 @@ try {
   const { GameSimulation, FIXED_DT } = await server.ssrLoadModule('/src/sim/GameSimulation.ts');
   const { SaveStore } = await server.ssrLoadModule('/src/core/SaveStore.ts');
   const store = new SaveStore();
+  // Test the optional detour separately; the campaign below still takes the low path.
+  const grove = new GameSimulation(buildLevel(0, 0), store.getStats());
+  const advance = (frames, interact = false) => {
+    for (let i = 0; i < frames; i++) grove.step(FIXED_DT, {
+      consume: k => interact && !i && k === 'interact', isDown: () => false, wasReleased: () => false,
+    });
+  };
+  grove.debugWarp(242, 108);
+  advance(12);
+  assert.match(grove.nodeHint()?.text ?? '', /蘑菇弹跳/);
+  const logs = grove.reward.logs;
+  advance(75, true);
+  assert.equal(grove.grove.chest, true);
+  advance(3, true);
+  assert.equal(grove.reward.logs, logs + 3);
+  grove.debugWarp(1098, 162);
+  advance(12);
+  assert.match(grove.nodeHint()?.text ?? '', /松鼠/);
+  advance(2, true);
+  const savedAt = grove.grove.savedAt;
+  assert.ok(savedAt > 0);
+  advance(3, true);
+  assert.equal(grove.grove.savedAt, savedAt);
+  console.log('✓ 首关蘑菇宝箱与松鼠救援均只触发一次');
   let failures = [];
   for (let c = 0; c < 5; c++)
     for (let s = 0; s < 4; s++) {

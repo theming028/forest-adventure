@@ -12,6 +12,9 @@ export async function checkFirstJourney(page, screenshot) {
       game.hold('KeyD', false);
       game.step(22, false);
     };
+    // Wait at spawn so the two flowers still exercise sunny and rainy play.
+    if (game.state.snapshot.weatherTime < 29.9) throw new Error('Short initial weather cycle');
+    for (let i = 0; i < 22; i++) game.step(60, false);
     game.step(3, false);
     walk(72);
     game.press('KeyE');
@@ -62,8 +65,8 @@ export async function checkFirstJourney(page, screenshot) {
     press('KeyQ', 20);
     jump(722);
     jump(773);
-    walk(890);
-    jump(967, 26);
+    walk(914);
+    jump(992, 26);
     walk(985, 1);
     game.press('KeyK');
     walk(1029, 1);

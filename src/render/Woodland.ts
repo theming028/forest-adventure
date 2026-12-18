@@ -159,8 +159,11 @@ function crown(c: Ctx, x: number, y: number, r: number, p: string[], rng: () => 
       cx = x + Math.cos(a) * d,
       cy = y + Math.sin(a) * d * 0.54;
     const w = r * (0.18 + rng() * 0.28);
-    oval(c, cx, cy, w, w * 0.68, p[5], a * 0.12);
-    for (let i = 0; i < 58; i++) {
+    oval(c, cx, cy, w * 1.14, w * .84, p[5]);
+    oval(c, cx, cy - w * .14, w * 1.08, w * .76, p[6]);
+    oval(c, cx - w * .14, cy - w * .41, w * .81, w * .48, p[7]);
+    oval(c, cx - w * .45, cy - w * .64, w * .26, w * .1, p[8], -.32);
+    for (let i = 0; i < 4; i++) {
       const t = rng() * tau,
         z = Math.sqrt(rng()),
         ox = w * Math.cos(t) * z,

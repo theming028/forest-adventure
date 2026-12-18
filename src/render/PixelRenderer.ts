@@ -95,8 +95,7 @@ export class PixelRenderer {
     this.ctx.imageSmoothingEnabled = true;
   }
 
-  render(sim: GameSimulation, options: RenderOptions): void {
-    const { ctx } = this;
+  private viewport(sim: GameSimulation, options: Pick<RenderOptions, 'touch'>) {
     const ratio = Math.max(1, innerWidth) / Math.max(1, innerHeight);
     const width = Math.max(156 * ratio, sim.level.isBoss ? VIEW_W : clamp(ratio * 262, 192, VIEW_W));
     const height = width / ratio;
@@ -109,6 +108,23 @@ export class PixelRenderer {
     // In short landscape windows lift the camera only when the head would
     // otherwise hit the upper edge on a wind-assisted jump.
     const top = Math.max(floor - 184, Math.min(0, 22 - sim.player.y));
+    return { width, height, inset, crop, top };
+  }
+
+  projectHint(sim: GameSimulation, touch: boolean) {
+    const hint = sim.nodeHint();
+    if (!hint) return null;
+    const { width, height, inset, crop, top } = this.viewport(sim, { touch });
+    const x = (hint.x + inset - snap(crop) - snap(sim.cameraX)) / width;
+    const y = (hint.y + top) / height;
+    if (x < 0 || x > 1 || y > 1) return null;
+    const key = touch && hint.key === '空格' ? '▲' : touch && hint.key === '→' ? '▶' : hint.key;
+    return { x: x * 100, y: y * 100, key, text: hint.text };
+  }
+
+  render(sim: GameSimulation, options: RenderOptions): void {
+    const { ctx } = this;
+    const { width, height, inset, crop, top } = this.viewport(sim, options);
     this.setSurface(width, height);
     ctx.translate(inset - snap(crop), top);
     const time = sim.time;
@@ -144,6 +160,7 @@ export class PixelRenderer {
     this.drawWorldFloorDepth(sim, reduced ? 0 : time);
     this.drawPlatforms(sim, time);
     this.drawWorldProps(sim, reduced ? 0 : time);
+    if (sim.level.id === 'c0-s0' && !sim.level.daily) this.drawGrove(sim, reduced);
     this.drawHazards(sim, time);
     this.drawPickups(sim, options.reducedMotion);
     this.drawEnemies(sim, time);
@@ -163,6 +180,61 @@ export class PixelRenderer {
     ctx.scale((VIEW_W + 2 * inset) / VIEW_W, height / VIEW_H);
     this.woodland.finish(ctx);
     ctx.restore();
+  }
+
+  private drawGrove(sim: GameSimulation, reduced: boolean) {
+    const c = this.ctx, g = sim.grove, p = sim.player, t = reduced ? 0 : sim.time;
+    const ink = '#522b3a', age = sim.time - g.savedAt, bounce = sim.time - g.launch;
+    const wet = sim.weather.current === 'rain';
+    c.save();
+    c.translate(g.mushroom, 130);
+    c.save();
+    c.scale(1, (wet ? 1.2 : 1) * (reduced ? 1 : 1 + .33*Math.sin(bounce*24)*Math.exp(-6*bounce)));
+    path(c,'M-9 1Q-13 17 0 17Q13 17 9 1Z','#ffecc1',ink,1.3);
+    for (const x of [-3,3]) oval(c,x,10,1,1.55,ink);
+    path(c,'M-1 12Q0 14 1 12',null,ink,.7);
+    path(c,'M-24 4Q-23 -4 0 -3Q23 -4 24 4C24 11 -24 11 -24 4Z',wet?'#45cfe2':'#ff655c',ink,1.4);
+    for (const x of [-16,-6,5,15]) oval(c,x,1.4,2.7,1.9,'#fff7de');
+    c.restore();
+    if (!g.chest || bounce < 1.6) {
+      c.translate(0,-66 + Math.sin(t*3)*1.5);
+      if (bounce < 1.6) {
+        light(c,0,0,24,'#ffdb6688');
+        path(c,'M-10 -3H10V6Q10 9 7 9H-7Q-10 9 -10 6Z','#e77938',ink,1.3);
+        c.save(); c.translate(0,g.chest?-6:0);
+        path(c,'M-11 -2Q-11 -10 -5 -10H5Q11 -10 11 -2V0H-11Z','#ffbe40',ink,1.3);
+        c.restore();
+        oval(c,0,1,3,3,'#fff08c');
+      } else {
+        for (const x of [-8,0,8]) oval(c,x,0,x?6:9,x?5:8,'#fff9ee');
+        star(c,0,0,4,'#ffb321');
+      }
+    }
+    c.restore();
+    c.save();
+    c.translate(g.tree,184);
+    if (!reduced && age<.6) c.rotate(.09*Math.sin(age*36)*(1-age/.6));
+    path(c,'M-12 0Q-4 -9 -8 -48H7Q5 -9 13 0Z','#b66a49',ink,1.6);
+    path(c,'M-7 -8Q-2 -19 -4 -33',null,'#f9ac62',2);
+    for (const x of [-18,18,0]) {
+      const y=x?-39:-53;
+      oval(c,x,y,19,17,'#224e44'); oval(c,x,y-1,17.5,15,'#53bb62');
+      oval(c,x-2,y-6,14,9,'#a4e359'); oval(c,x-8,y-9,4,1.8,'#e5f984',-.4);
+      if (g.savedAt<0) { oval(c,x+6,y+2,4.4,4.6,ink); oval(c,x+6,y+1.5,3.8,4,'#ff6261'); oval(c,x+5,y,1,1,'#fff'); }
+    }
+    c.restore();
+    const k = g.savedAt < 0 ? 0 : reduced ? 1 : Math.min(1,age*1.7);
+    const x = (g.tree-16)*(1-k)+(p.x+p.w/2-p.facing*21)*k;
+    const y = 151*(1-k)+(p.y+p.h-2)*k-22*Math.sin(k*Math.PI)-Math.abs(Math.sin(t*6))*2;
+    c.save(); c.translate(x,y); c.scale(k?p.facing:1,1);
+    path(c,'M-2 -1C-18 1 -19 -19 -10 -17C-4 -16 -7 -10 -11 -11Q-10 -6 -2 -7Z','#f58a3d',ink,1);
+    oval(c,0,-5,5.5,5.5,ink); oval(c,0,-5,4.5,4.5,'#ffbc67');
+    for (const s of [-1,1]) oval(c,s*4,-15,2.8,3.5,ink);
+    oval(c,0,-11,7.5,6.6,ink); oval(c,0,-11,6.6,5.7,'#fa9544'); oval(c,1,-9,5,3,'#fff0bb');
+    for (const s of [-1,1]) { oval(c,1+s*3,-11,1.2,1.7,ink); oval(c,.7+s*3,-11.6,.45,.5,'white'); }
+    oval(c,1,-9,.8,.6,ink);
+    if (!k) { oval(c,0,-25,5,5,'#fff5dc'); path(c,'M0 -28V-25M0 -24V-23',null,ink,1.3); }
+    c.restore();
   }
 
   renderHub(save: SaveData, time: number, reducedMotion = false): void {
