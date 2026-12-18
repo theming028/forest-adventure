@@ -1,6 +1,14 @@
 node_modules/
-dist/
-artifacts/
+# Keep the playable release and the game screenshots in this checkout.
+/dist/*
+!/dist/index.html
+!/dist/Forest-Adventure.html
+!/dist/assets/
+/dist/assets/*
+!/dist/assets/*.js
+!/dist/assets/*.css
+/artifacts/*
+!/artifacts/*.png
 *.bak-*
 .DS_Store
 .env

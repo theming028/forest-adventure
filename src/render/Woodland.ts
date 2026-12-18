@@ -72,14 +72,20 @@ function pine(c: Ctx, x: number, y: number, h: number, color: string, rng: () =>
     c.fill();
   }
 }
-function valley(c: Ctx, id: number) {
+function valley(c: Ctx, id: number, extra: number) {
   const night = id === 5,
     p = palettes[id],
     rng = random(379 + id),
     sx = night ? 222 : 223,
     sy = night ? 45 : 57;
   c.fillStyle = wash(c, 0, 161, p[0], p[1], p[1]);
-  c.fillRect(0, 0, 384, 216);
+  c.fillRect(0, -extra, 384, 216 + extra);
+  if (extra) {
+    c.fillStyle = wash(c, -extra, 0, p[4], p[0]);
+    c.fillRect(0, -extra, 384, extra);
+    const motes = random(64 + id);
+    for (let i = 0; i < 120; i++) oval(c, 384 * motes(), -extra * motes(), 0.46, 0.46, '#fff6c393');
+  }
   if (night)
     for (let i = 0; i < 460; i++) {
       const x = rng() * 384,
@@ -218,6 +224,12 @@ function tree(c: Ctx, x: number, y: number, w: number, p: string[], rng: () => n
       }
     crown(c, bx + dx, by - 27, 16 + rng() * 17, p, rng);
   }
+  // Close the trunk above the old 16:9 crop. A separate seed keeps the existing
+  // lower branches, gaps and landmarks stable across aspect ratios.
+  if (y < 180) {
+    const leaves = random(9123 + Math.round(x));
+    for (let i = -1; i <= 1; i++) crown(c, lean + i * 29, -188 + leaves() * 9, 41, p, leaves);
+  }
   for (let i = 0; i < 5; i++) crown(c, lean + i * 17 - 33, -143 + rng() * 19, 28, p, rng);
   for (let j = 0; j < 9; j++) {
     const tx = (rng() - 0.5) * w * 3;
@@ -254,8 +266,8 @@ function canopy(c: Ctx, id: number, width: number, home: boolean) {
           b = 2 + rng() * 13;
         path(
           c,
-          `M${a} 0 l${b} 0 l-92 184 h${-b * 2.8}Z`,
-          wash(c, 0, 180, id === 5 ? '#affff518' : '#ffffcf39', '#fcffc500'),
+          `M${a + 25} -50 l${b} 0 l-117 234 h${-b * 2.8}Z`,
+          wash(c, -50, 180, '#ffffcf00', id === 5 ? '#affff51a' : '#ffffcf39', '#fcffc500'),
         );
       }
     }
@@ -306,12 +318,15 @@ export class Woodland {
       rng = random(790);
     const key = `${id}-${width}-${side}-${JSON.stringify(save?.upgrades)}`;
     if (key === this.key) return;
-    this.sky = layer(384, 216, (c) => {
-      valley(c, id);
+    const extra = home ? 0 : 96;
+    this.sky = layer(384, 216 + extra, (c) => {
+      c.translate(0, extra);
+      valley(c, id, extra);
       if (!home) landmark(c, id);
     });
     const span = 384 + Math.ceil(Math.max(0, width - 384) * 0.33);
-    this.trees = layer(span, 216, (c) => {
+    this.trees = layer(span, 216 + extra, (c) => {
+      c.translate(0, extra);
       canopy(c, id, span, home);
       if (home) {
         meadow(c, night, side);
@@ -345,10 +360,30 @@ export class Woodland {
     weather: WeatherType,
     save?: SaveData,
     side = false,
+    top = 0,
   ) {
     this.paint(chapter, width, save, side);
-    c.drawImage(this.sky, 0, 0, 384, 216);
-    c.drawImage(this.trees, -camera * 0.33, 0, this.trees.width / DETAIL_SCALE, 216);
+    const extra = width ? 96 : 0;
+    const overscan = Math.max(top, extra);
+    for (const image of [this.sky, this.trees]) {
+      const x = image === this.sky ? 0 : -camera * 0.33;
+      const w = image.width / DETAIL_SCALE;
+      if (overscan > extra) {
+        // Only expand the empty sky. Keep the horizon and playable area fixed.
+        c.drawImage(image, 0, 0, image.width, 48 * DETAIL_SCALE, x, -overscan, w, overscan - 48);
+        c.drawImage(
+          image,
+          0,
+          48 * DETAIL_SCALE,
+          image.width,
+          image.height - 48 * DETAIL_SCALE,
+          x,
+          -48,
+          w,
+          264,
+        );
+      } else c.drawImage(image, x, -extra, w, 216 + extra);
+    }
     if (weather !== 'sunny') {
       c.fillStyle = {
         rain: '#18417152',
@@ -358,7 +393,7 @@ export class Woodland {
         snow: '#edffff20',
         blizzard: '#dfffff40',
       }[weather];
-      c.fillRect(0, 0, 384, 216);
+      c.fillRect(0, -overscan, 384, 216 + overscan);
     }
     const night = chapter === 5;
     for (let i = 0; i < (night ? 94 : 33); i++) {
@@ -369,17 +404,16 @@ export class Woodland {
       oval(c, x, y, k * 0.58 + 0.13, k * 0.58 + 0.13, '#fffab0');
     }
     if (width === 0) {
-      drawHero(
-        c,
-        night ? 211 : side ? 55 : 132,
-        night ? 193 : side ? 174 : 186,
-        night ? 1.58 : 1.18,
-        1,
-        'idle',
-        t,
-        0,
-      );
-      const x = (night ? 232 : side ? 73 : 150) + Math.cos(t * 1.4) * 4,
+      // Keep the hero's silhouette clear of the left edge in the portrait crop.
+      const heroX = night
+        ? innerWidth < innerHeight
+          ? Math.max(211, 0.85 * (384 - (216 * innerWidth) / innerHeight) + 30)
+          : 211
+        : side
+          ? 55
+          : 132;
+      drawHero(c, heroX, night ? 193 : side ? 174 : 186, night ? 1.58 : 1.18, 1, 'idle', t, 0);
+      const x = heroX + (night ? 21 : 18) + Math.cos(t * 1.4) * 4,
         y = (night ? 149 : 155) + Math.sin(t * 2) * 3;
       light(c, x, y, 12, '#ffed5cbb');
       oval(c, x - 2, y - 2, 2.7, 1.3, '#d2fffacc', 0.58);
@@ -388,48 +422,26 @@ export class Woodland {
       this.finish(c);
     }
   }
-  private surround?: HTMLCanvasElement;
-  private surroundKey = '';
-  extend(c: Ctx, id: number, top: number, bottom: number, inset: number) {
-    if (top <= 0 && bottom <= 216 && !inset) return;
-    const sky = Math.max(0, Math.ceil(top));
-    const depth = Math.max(0, Math.ceil(bottom - 216));
-    const key = `${id}/${sky}/${depth}`;
-    if (this.surroundKey !== key) {
-      this.surroundKey = key;
-      const p = palettes[id];
-      const rng = random(373 + id);
-      this.surround = layer(384, 216 + sky + depth, (g) => {
-        g.fillStyle = wash(g, 0, sky + 20, p[5], p[4], p[0]);
-        g.fillRect(0, 0, 384, sky + 20);
-        if (sky > 0) {
-          light(g, 210, sky, Math.max(100, sky), p[8] + '8e');
-          for (let x = 0; x < 420; x += 28) crown(g, x, rng() * sky * 0.4, 18 + rng() * 30, p, rng);
-          for (let i = 0; i < 90; i++) oval(g, rng() * 384, rng() * sky, 0.55, 0.55, '#fff9bba6');
+  private roots?: HTMLCanvasElement;
+  drawRoots(c: Ctx, bottom: number, inset: number) {
+    if (bottom <= 216) return;
+    if (!this.roots) {
+      const rng = random(373);
+      this.roots = layer(384, 140, (g) => {
+        g.fillStyle = wash(g, 0, 140, '#251b2c', '#132630', '#091c23');
+        g.fillRect(0, 0, 384, 140);
+        for (let x = -5; x < 408; x += 14 + rng() * 20) {
+          const len = 80 * (0.17 + 0.7 * rng());
+          path(g, `M${x} -15q22 18 0 ${len * 0.4}t-5 ${len * 0.6}q-12 -18 -2 ${-len * 0.65}Z`, '#100f1e66');
+          for (let j = 0; j < 10; j++)
+            oval(g, x + rng() * 23, rng() * 98, 2 + rng() * 6, 1 + rng() * 2, '#80646a29', rng());
         }
-        g.translate(0, sky + 216);
-        g.fillStyle = wash(g, -12, depth + 20, '#251b2c', '#142731', '#091c23');
-        g.fillRect(0, -12, 384, depth + 13);
-        if (depth > 0)
-          for (let x = -5; x < 408; x += 14 + rng() * 20) {
-            const len = depth * (0.17 + 0.7 * rng());
-            path(g, `M${x} -15q22 18 0 ${len * 0.4}t-5 ${len * 0.6}q-12 -18 -2 ${-len * 0.65}Z`, '#100f1e66');
-            for (let j = 0; j < 10; j++)
-              oval(g, x + rng() * 23, rng() * depth, 2 + rng() * 6, 1 + rng() * 2, '#80646a29', rng());
-          }
       });
     }
-    c.drawImage(this.surround!, -inset, -sky, 384 + 2 * inset, 216 + sky + depth);
-  }
-  blendEdges(c: Ctx, top: number, bottom: number, inset: number) {
-    if (top > 0) {
-      c.fillStyle = wash(c, -Math.min(38, top), 32, '#102d3300', '#102d33', '#102d3300');
-      c.fillRect(-inset, -Math.min(38, top), 384 + 2 * inset, 32 + Math.min(38, top));
-    }
-    if (bottom > 216) {
-      c.fillStyle = wash(c, 196, 235, '#251b2c00', '#251b2c', '#251b2c00');
-      c.fillRect(-inset, 196, 384 + 2 * inset, 39);
-    }
+    const w = 384 + 2 * inset;
+    c.drawImage(this.roots, -inset, 215, w, Math.max(140, bottom - 214));
+    c.fillStyle = wash(c, 197, 233, '#251b2c00', '#251b2c', '#251b2c00');
+    c.fillRect(-inset, 197, w, 36);
   }
   finish(c: Ctx) {
     c.drawImage(this.edge, 0, 0, 384, 216);

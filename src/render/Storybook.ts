@@ -119,6 +119,18 @@ export function drawCottage(c: Ctx, x: number, y: number, night: boolean, u?: Sa
   path(c, 'M-74 -59 C-62 -85 -51 -77 -39 -102 Q-21 -130 15 -117', null, '#ffd381', 2.8);
   c.restore();
   path(c, 'M-74 -59 C-59 -54 -47 -63 -24 -59 C8 -51 35 -66 59 -58 Q72 -55 75 -60', null, '#ff9960', 2.1);
+  if (roof === 0) {
+    path(c, 'M-26 -98l5 8l5 -2l-3 6l4 5l-8 -1l-3 7l-3 -10l-6 -1l8 -3Z', '#522033', '#ffa365', 0.9);
+  } else {
+    c.save();
+    c.translate(-26, -86);
+    c.rotate(-0.28);
+    for (const y of [-3, 2]) {
+      path(c, `M-8 ${y}h16v4h-16Z`, '#b96c3a', '#5a3029', 0.62);
+      for (const x of [-6, 6]) oval(c, x, y + 2, 0.68, 0.68, '#4d3844');
+    }
+    c.restore();
+  }
   // Round dormer and a copper leaf finial.
   path(c, 'M-19 -59 Q-18 -81 -2 -91 Q16 -84 18 -59Z', '#914033', ink, 1.7);
   path(c, 'M-21 -69 Q-7 -84 -3 -94 Q4 -82 20 -72', null, '#592535', 4);

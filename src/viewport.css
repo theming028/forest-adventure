@@ -591,13 +591,13 @@ body:has(.display-toggle) #app .hud-top {
     object-position: 50% 70%;
   }
   #app .hub-canvas {
-    height: 55%;
+    height: 43%;
   }
   #app .hub-layout::before {
     content: '';
     position: fixed;
-    inset: 50% 0 0;
-    background: linear-gradient(transparent, #19372b 9%);
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, #19372b 5%);
     z-index: -1;
   }
   #app .hub-stage-column {
@@ -605,8 +605,8 @@ body:has(.display-toggle) #app .hud-top {
   }
   #app .hub-panel {
     max-width: none;
-    height: 51dvh;
-    flex: 0 1 51dvh;
+    height: 45dvh;
+    flex: 0 1 45dvh;
   }
   #app .hub-banter {
     padding: 7px;
@@ -685,5 +685,38 @@ body:has(.display-toggle) #app .hud-top {
   }
   #app .hub-panel {
     height: 100%;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 720px) {
+  #app .hub-panel {
+    flex-basis: 40dvh;
+  }
+  #app .hub-banter .btn {
+    min-height: 34px;
+  }
+  #app .hub-banter {
+    gap: 4px;
+    padding: 5px;
+  }
+}
+@media (max-width: 360px) {
+  #app .hub-header .icon-btn--danger {
+    display: none;
+  }
+  #app .touch-key {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  #app .hud-loot {
+    gap: 3px;
+  }
+}
+@media (orientation: portrait) {
+  #app .hub-canvas canvas {
+    object-position: 50% 86%;
+  }
+  #app .touch-enabled:not(.controls-hidden) .touch-controls {
+    bottom: max(4dvh, var(--safe-bottom));
   }
 }

@@ -82,7 +82,10 @@ export class PixelRenderer {
   private setSurface(width: number, height: number) {
     // The simulation always uses the same units. Match the visible canvas to the
     // viewport while bounding allocation on tall phones and ultra-wide panels.
-    const density = Math.min(DETAIL_SCALE, Math.sqrt(2600000 / (width * height)));
+    const density = Math.min(
+      Math.max(DETAIL_SCALE, innerWidth / width),
+      Math.sqrt(3800000 / (width * height)),
+    );
     const w = Math.round(width * density),
       h = Math.round(height * density);
     if (this.canvas.width !== w) this.canvas.width = w;
@@ -94,7 +97,7 @@ export class PixelRenderer {
 
   render(sim: GameSimulation, options: RenderOptions): void {
     const { ctx } = this;
-    const ratio = innerWidth / Math.max(1, innerHeight);
+    const ratio = Math.max(1, innerWidth) / Math.max(1, innerHeight);
     const width = Math.max(156 * ratio, sim.level.isBoss ? VIEW_W : clamp(ratio * 262, 192, VIEW_W));
     const height = width / ratio;
     const inset = Math.max(0, (width - VIEW_W) * 0.5);
@@ -103,7 +106,9 @@ export class PixelRenderer {
         ? clamp(sim.player.x + sim.player.w / 2 - sim.cameraX - width * 0.38, 0, VIEW_W - width)
         : 0;
     const floor = height * (options.touch ? (ratio < 1 ? 0.64 : 0.755) : ratio < 1 ? 0.7 : 0.845);
-    const top = floor - 184;
+    // In short landscape windows lift the camera only when the head would
+    // otherwise hit the upper edge on a wind-assisted jump.
+    const top = Math.max(floor - 184, Math.min(0, 22 - sim.player.y));
     this.setSurface(width, height);
     ctx.translate(inset - snap(crop), top);
     const time = sim.time;
@@ -114,7 +119,6 @@ export class PixelRenderer {
 
     ctx.save();
     // Fill extra sky and roots independently of character and platform scale.
-    this.woodland.extend(ctx, sim.level.chapter, top, height - top, inset);
     ctx.save();
     if (inset) {
       ctx.translate(-inset, 0);
@@ -127,6 +131,9 @@ export class PixelRenderer {
       sim.level.width,
       sim.cameraX,
       sim.weather.current,
+      undefined,
+      false,
+      top,
     );
     ctx.restore();
     ctx.translate(shakeX, shakeY);
@@ -146,6 +153,7 @@ export class PixelRenderer {
     this.drawSkillFx(sim, reduced ? 0 : time);
     ctx.restore();
 
+    this.woodland.drawRoots(ctx, height - top + 4, inset + 4);
     this.drawWeatherOverlay(sim, reduced ? 0 : time, reduced);
     this.drawLightFlash(sim, time, reduced);
     ctx.restore();
@@ -155,7 +163,6 @@ export class PixelRenderer {
     ctx.scale((VIEW_W + 2 * inset) / VIEW_W, height / VIEW_H);
     this.woodland.finish(ctx);
     ctx.restore();
-    this.woodland.blendEdges(ctx, top, height - top, inset);
   }
 
   renderHub(save: SaveData, time: number, reducedMotion = false): void {
@@ -166,7 +173,7 @@ export class PixelRenderer {
     const side = innerWidth > innerHeight && innerWidth >= 620;
     this.woodland.draw(ctx, time, 0, 0, 0, 'sunny', save, side);
     if (side) ctx.translate(-77, -12);
-    this.drawGarden(save.upgrades, time);
+    this.drawGarden(save.upgrades, time, side);
     ctx.restore();
   }
 
@@ -702,10 +709,10 @@ export class PixelRenderer {
     ctx.restore();
   }
 
-  private drawGarden(u: SaveData['upgrades'], t: number) {
+  private drawGarden(u: SaveData['upgrades'], t: number, side: boolean) {
     const c = this.ctx;
     c.save();
-    c.translate(64, 181);
+    c.translate(side ? 100 : 64, 181);
     path(c, 'M-11 0L-6 -8L-4 -41H4L6 -8L11 0Z', '#955130', '#392638', 1.1);
     for (let j = 0; j < 3; j++)
       path(c, `M-7 ${-10 - j * 7}l7 3 7 -3`, null, j < u.totem ? '#ffe679' : '#543039', 2.7);
@@ -714,6 +721,21 @@ export class PixelRenderer {
     oval(c, 0, -40, 7, 7, '#21444c');
     star(c, 0, -40, 6, u.totem ? '#ffef89' : '#95b6a6');
     if (u.totem) light(c, 0, -40, 19 + 3 * u.totem + Math.sin(t * 3) * 3, '#ffe47d99');
+    c.restore();
+    // The fish from the opening story lives in the pail by the front step.
+    c.save();
+    c.translate(224, 186);
+    oval(c, 0, 0, 11, 2, '#30212b6a');
+    path(c, 'M-8 -10L-6 0Q0 2 6 0L8 -10Z', '#ad6941', '#4b2c28', 0.85);
+    path(c, 'M-6 -3Q0 -1.3 6 -3M-7 -7Q0 -5 7 -7', null, '#613e34', 1.3);
+    oval(c, 0, -10, 8.1, 2.8, '#46252c');
+    oval(c, 0, -10, 7, 2, '#7acdd1');
+    const bob = Math.sin(t * 2.3) * 0.68;
+    c.translate(Math.cos(t * 2.3) * 1.5, -11 + bob);
+    path(c, 'M-2 -1l-3 -2v4l3 -1Z', '#ee6633', '#89412a', 0.46);
+    oval(c, 0.4, -0.5, 3.3, 1.9, '#ff932c');
+    oval(c, 2, -1, 0.54, 0.54, '#351c24');
+    path(c, 'M-6 1Q0 2.2 5 1', null, '#daffff', 0.48);
     c.restore();
     for (let i = 0; i < 5; i++) {
       c.save();

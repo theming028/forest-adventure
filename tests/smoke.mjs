@@ -70,6 +70,26 @@ async function tick(page, frames = 1) {
   await page.evaluate((count) => window.__forestTest.tick(count), frames);
 }
 
+async function checkViewport(page) {
+  const view = await page.locator('canvas').evaluate((canvas) => {
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: bounds.x,
+      y: bounds.y,
+      w: bounds.width,
+      h: bounds.height,
+      ratio: canvas.width / canvas.height,
+      play: Boolean(canvas.closest('.game-stage, .result-canvas')),
+    };
+  });
+  const { width, height } = page.viewportSize();
+  assert.equal(view.x, 0);
+  assert.equal(view.y, 0);
+  assert.equal(view.w, width);
+  assert.equal(view.h, height);
+  if (view.play) assert.ok(Math.abs(view.ratio - width / height) < 0.006, JSON.stringify(view));
+}
+
 async function screenshot(page, name) {
   await page.waitForTimeout(80);
   await page.screenshot({
@@ -125,7 +145,12 @@ try {
   }));
   assert.deepEqual({ width: canvasSize.width, height: canvasSize.height }, { width: 1536, height: 864 });
   assert.ok(canvasSize.clientWidth > 300, 'canvas should be visibly scaled');
+  await checkViewport(page);
   await screenshot(page, 'title.png');
+  await page.locator('.display-toggle').click();
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, null, {
+    timeout: 5000,
+  });
   console.log('✓ 标题页与 1536×864 绘本画布');
 
   // 2. New journey intro → hub.
@@ -137,10 +162,36 @@ try {
   let s = await state(page);
   assert.equal(s.mode, 'hub');
   assert.equal(s.save.hasIntro, true);
+  await checkViewport(page);
+  assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true);
   await screenshot(page, 'hub.png');
   console.log('✓ 新旅程、开场对白与蘑菇屋基地');
 
   await checkFirstJourney(page, screenshot);
+  await checkViewport(page);
+  assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), true);
+  const beforeResize = (await state(page)).snapshot;
+  await page.keyboard.press('Alt+Enter');
+  await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });
+  for (const [width, height] of [
+    [1920, 1080],
+    [3440, 1440],
+    [1024, 768],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      () => {
+        const c = document.querySelector('canvas');
+        return Math.abs(c.width / c.height - innerWidth / innerHeight) < 0.006;
+      },
+      null,
+      { timeout: 5000 },
+    );
+    await checkViewport(page);
+  }
+  assert.deepEqual((await state(page)).snapshot, beforeResize);
+  console.log('✓ 全屏跨场景保持，快捷键退出、超宽屏与平板缩放不改变关卡状态');
   // Run the legacy upgrade check against a clean profile after the earned rewards check.
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
@@ -400,6 +451,7 @@ try {
   await tick(mobilePage, 2);
   s = await state(mobilePage);
   assert.ok(s.snapshot.x > mobileStartX + 15, `touch movement failed: ${mobileStartX} → ${s.snapshot.x}`);
+  await checkViewport(mobilePage);
   await screenshot(mobilePage, 'mobile.png');
   console.log('✓ 390×844 移动端无横向溢出、触控键可见且可移动');
   await mobilePage.setViewportSize({ width: 844, height: 390 });
@@ -407,6 +459,7 @@ try {
     window.__forestTest.startBoss(4);
     window.game.step(25);
   });
+  await checkViewport(mobilePage);
   await screenshot(mobilePage, 'landscape.png');
   assert.equal(
     await mobilePage.locator('.touch-key').evaluateAll((keys) =>
@@ -427,6 +480,8 @@ try {
   file.on('pageerror', (err) => runtimeErrors.push(`offline error: ${err.message}`));
   file.on('requestfailed', (req) => runtimeErrors.push(`offline request: ${req.url()}`));
   await file.goto(pathToFileURL(path.join(ROOT, 'dist', 'Forest-Adventure.html')).href);
+  await file.locator('.display-toggle').click();
+  await file.waitForFunction(() => !!document.fullscreenElement);
   await file.locator('[data-action="new-journey"]').click();
   await file.locator('[data-action="dialogue-skip"]').click();
   await file.locator('.hub-banter [data-action="start-stage"]').click();
@@ -439,7 +494,10 @@ try {
     .filter({ hasText: /[0-9]s/ })
     .waitFor({ state: 'attached' });
   await file.waitForTimeout(240);
+  await checkViewport(file);
   await screenshot(file, 'offline.png');
+  await file.locator('.display-toggle').click();
+  await file.waitForFunction(() => !document.fullscreenElement);
   await file.reload();
   await file.locator('[data-action="continue"]').waitFor();
   await offline.close();

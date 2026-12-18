@@ -213,7 +213,7 @@ function presentBanter(save: SaveData, index: number): DialogueLine {
     return {
       speaker: '灯灯',
       portrait: 'firefly',
-      text: '溪边那朵花，昨晚我一摇铃，它就把我弹上了树！',
+      text: '溪边那朵铃花，听见铃声就开。你踩上去试试。',
     };
   let key = 'early';
   if (save.eggLogs > 0) key = 'egg';
@@ -241,7 +241,7 @@ function settingsFields(save: SaveData): string {
         <i aria-hidden="true"></i>
       </label>
       <label class="toggle-field" for="setting-shake">
-        <span><strong>屏幕震动</strong><small>命中、落雷与 Boss 动作时轻微震动</small></span>
+        <span><strong>屏幕震动</strong><small>命中、落雷与首领攻击时轻微震动</small></span>
         <input id="setting-shake" data-setting="screenShake" type="checkbox" ${s.screenShake ? 'checked' : ''}>
         <i aria-hidden="true"></i>
       </label>
@@ -504,6 +504,8 @@ export class ForestUI {
   }
 
   private upgradesPanel(save: SaveData): string {
+    const roofNote =
+      save.logs >= 2 ? '木头够了，先把屋顶那个洞补上吧。' : '屋顶还漏雨。去溪边带两根原木回来。';
     const cards = UPGRADES.map((def) => {
       const level = save.upgrades[def.id];
       const maxed = level >= def.maxLevel;
@@ -544,9 +546,8 @@ export class ForestUI {
     }).join('');
     return `
       <div class="panel-heading">
-
         <h2>婆婆的修理单</h2>
-        <p>${save.upgrades.roof === 0 ? '屋顶还漏雨。去溪边带两根原木回来。' : '补过的地方画一片叶子。三片就修好了。'}</p>
+        <p>${save.upgrades.roof === 0 ? roofNote : '补过的地方画一片叶子。三片就修好了。'}</p>
       </div>
       <div class="upgrade-list">${cards}</div>
 `;
@@ -565,7 +566,7 @@ export class ForestUI {
           const available = unlocked && stageUnlocked(save, chapter.id, stage);
           const isBoss = stage === 3;
           return `<button type="button" class="stage-ticket${rec.completed ? ' is-complete' : ''}${isBoss ? ' is-boss' : ''}" data-action="start-stage" data-chapter="${chapter.id}" data-stage="${stage}" ${!available ? 'disabled' : ''} aria-label="${chapter.name} ${name}${available ? '' : ' 未解锁'}">
-          <span class="stage-index">${isBoss ? 'BOSS' : `0${stage + 1}`}</span>
+          <span class="stage-index">${isBoss ? '首领' : `0${stage + 1}`}</span>
           <span class="stage-copy"><strong>${name}</strong><small>${available ? (rec.completed ? `${formatTime(rec.bestTime)} · ${rec.bestScore} 分` : '可挑战') : '完成上一关解锁'}</small></span>
           <span class="stage-mark">${rec.completed ? '✓' : available ? '→' : '▣'}</span>
         </button>`;
@@ -574,7 +575,7 @@ export class ForestUI {
       return `<section class="chapter-card${unlocked ? '' : ' is-locked'}" style="--chapter-accent:${chapter.accent};--chapter-soft:${chapter.accentSoft}">
         <div class="chapter-head">
           <div><span class="chapter-act">${chapter.act} · ${chapter.place}</span><h3>${chapter.name}</h3></div>
-          <div class="chapter-state">${unlocked ? `<span>${done}/4</span>${starsMarkup(records[3].stars)}` : `<span>未解锁</span><small>击败上一章 Boss</small>`}</div>
+          <div class="chapter-state">${unlocked ? `<span>${done}/4</span>${starsMarkup(records[3].stars)}` : `<span>未解锁</span><small>击败上一章的守护兽</small>`}</div>
         </div>
         <p class="chapter-desc">${chapter.description}</p>
         <div class="stage-list">${stageButtons}</div>
@@ -614,7 +615,6 @@ export class ForestUI {
     }).join('');
     return `
       <div class="panel-heading">
-
         <h2>天气铃的七种声音</h2>
         <p>切换前总有 3 秒预警。看懂预告，再决定是躲开、引雷、借风，还是等晴天反击。</p>
       </div>
@@ -1104,13 +1104,13 @@ export class ForestUI {
           const rec = save.chapters[chapter.id][stage];
           const isBoss = stage === 3;
           return `<button type="button" class="chapter-select-stage${isBoss ? ' is-boss' : ''}" data-action="start-stage" data-chapter="${chapter.id}" data-stage="${stage}" ${!available ? 'disabled' : ''}>
-          <span>${isBoss ? 'BOSS' : `0${stage + 1}`}</span><strong>${name}</strong><small>${available ? (rec.completed ? `最佳 ${rec.bestScore} 分` : '出发') : '未解锁'}</small>
+          <span>${isBoss ? '首领' : `0${stage + 1}`}</span><strong>${name}</strong><small>${available ? (rec.completed ? `最佳 ${rec.bestScore} 分` : '出发') : '未解锁'}</small>
         </button>`;
         })
         .join('');
       return `<article class="chapter-select-card${unlocked ? '' : ' is-locked'}" style="--chapter-accent:${chapter.accent};--chapter-soft:${chapter.accentSoft}">
         <div class="chapter-select-number">0${chapter.id + 1}</div>
-        <div class="chapter-select-copy"><span>${chapter.act} · ${chapter.place}</span><h3>${chapter.name}</h3><p>${unlocked ? `${chapter.tagline} · Boss：${chapter.bossName}` : '击败上一章的 Boss 后，天气气流会为你打开新入口。'}</p></div>
+        <div class="chapter-select-copy"><span>${chapter.act} · ${chapter.place}</span><h3>${chapter.name}</h3><p>${unlocked ? `${chapter.tagline} · ${chapter.bossName}` : '击败上一章的守护兽后开放。'}</p></div>
         <div class="chapter-select-stages">${stages}</div>
       </article>`;
     }).join('');
