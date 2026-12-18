@@ -1,0 +1,19 @@
+{
+  "name": "forest-adventure-weather-guardian",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "test:smoke": "node tests/smoke.mjs",
+    "smoke": "npm run build && npm run test:smoke",
+    "test": "node tests/campaign.test.mjs && npm run smoke"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.54.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

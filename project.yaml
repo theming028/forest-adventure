@@ -1,0 +1,24 @@
+schema_version: 1
+engine:
+  name: Web
+  version: '6.4.6'
+  language: TypeScript
+  rendering: Canvas 2D
+  physics: none # Collision and fixed-step movement live in src/sim.
+specialists:
+  code: lead-programmer
+  shader: lead-programmer
+  ui: lead-programmer
+  additional: []
+naming:
+  classes: PascalCase
+  variables: camelCase
+  constants: SCREAMING_SNAKE
+  signals: onEventName
+  files: PascalCase
+  scenes: camelCase
+commands:
+  build: npm run build
+  test: npm test
+  run: npm run dev
+  smoke: npm run smoke

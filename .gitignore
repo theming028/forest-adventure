@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+*.bak-*
+.DS_Store
+.env
+.env.*
+*.log
+project.local.yaml

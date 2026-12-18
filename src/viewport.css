@@ -1,0 +1,689 @@
+/* A fixed screen is the stage. Only paper menus scroll. */
+:root {
+  --safe-x: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-y: max(12px, env(safe-area-inset-top));
+  --safe-bottom: max(12px, env(safe-area-inset-bottom));
+}
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+#app > section {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+#app .canvas-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#app .canvas-frame::after,
+.game-screen.is-playing::before {
+  content: none;
+}
+#app :is(.title-stage, .game-rig, .result-stage) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: hidden;
+  border-radius: 0;
+}
+#app .canvas-host canvas {
+  object-fit: cover;
+}
+#app .game-stage canvas,
+#app .result-canvas canvas {
+  object-fit: fill;
+}
+#app .result-card {
+  padding-top: 24px;
+  max-height: calc(100dvh - 36px);
+}
+.display-toggle,
+#app .pause-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 40px;
+  height: 40px;
+  color: #fff5d1;
+  background: #0c252edb;
+  border: 1px solid #fff1bd59;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px #03232645;
+}
+.display-toggle,
+#app .pause-corner {
+  position: fixed;
+  z-index: 48;
+  top: var(--safe-y);
+  right: var(--safe-x);
+  line-height: 1;
+}
+.display-toggle {
+  z-index: 52;
+}
+.display-toggle span,
+#app .pause-btn small {
+  display: none;
+}
+.display-toggle[hidden],
+body:has(.has-overlay) .display-toggle,
+body:has(.is-result, .ending-screen) .display-toggle {
+  display: none;
+}
+body:has(.title-screen) .display-toggle {
+  width: auto;
+  padding: 0 15px;
+  border-radius: 28px;
+}
+body:has(.title-screen) .display-toggle span {
+  display: inline;
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+.display-toggle:hover,
+#app .pause-btn:hover {
+  color: #ffe072;
+  border-color: #ffe092;
+}
+body:has(.display-toggle) #app .pause-corner {
+  right: calc(var(--safe-x) + 48px);
+}
+#app .pause-btn span {
+  font: 700 16px/1 var(--font-body);
+}
+#app .hud-layer {
+  inset: var(--safe-y) var(--safe-x) var(--safe-bottom);
+  padding: 0;
+}
+#app .hud-top {
+  padding-right: 48px;
+  align-items: flex-start;
+}
+body:has(.display-toggle) #app .hud-top {
+  padding-right: 96px;
+}
+#app .hud-loot {
+  height: 38px;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+#app .hud-weather,
+#app .skill-chip {
+  top: 52px;
+}
+#app .hud-weather {
+  left: 0;
+}
+#app .skill-chip {
+  right: 0;
+}
+#app .hud-title,
+#app .boss-hud {
+  top: 0;
+}
+#app .boss-hud {
+  width: min(35%, 490px);
+}
+#app .weather-warning {
+  top: 73px;
+}
+#app .hud-toast,
+#app .interact-chip {
+  bottom: 1%;
+}
+#app .mobile-objective,
+#app .mobile-hud-note {
+  display: none;
+}
+#app .game-rig {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app .touch-enabled:not(.controls-hidden) .touch-controls {
+  position: absolute;
+  left: var(--safe-x);
+  right: var(--safe-x);
+  bottom: var(--safe-bottom);
+  width: auto;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  transform: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+#app .touch-key {
+  pointer-events: auto;
+  opacity: 0.94;
+  box-shadow: 0 2px 3px #091c21a8;
+}
+#app .touch-key.is-pressed {
+  opacity: 1;
+}
+#app .touch-enabled :is(.hud-toast, .interact-chip) {
+  bottom: 20%;
+}
+#app .touch-enabled .skill-key {
+  display: none;
+}
+@media (max-width: 1050px) {
+  #app .hud-loot span:nth-child(n + 3) {
+    display: none;
+  }
+  #app .hud-title {
+    padding: 5px 12px;
+  }
+  #app .boss-hud {
+    width: 31%;
+  }
+}
+@media (max-width: 720px), (max-height: 540px) {
+  :root {
+    --safe-y: max(7px, env(safe-area-inset-top));
+    --safe-x: max(9px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --safe-bottom: max(7px, env(safe-area-inset-bottom));
+  }
+  #app .hud-title:not([hidden]) {
+    display: flex;
+  }
+  #app .hud-title .hud-act {
+    display: none;
+  }
+  #app .hud-weather,
+  #app .skill-chip {
+    top: 44px;
+  }
+  #app .weather-warning {
+    top: 42px;
+    max-width: 48%;
+  }
+  #app .hud-loot {
+    height: 31px;
+    gap: 6px;
+  }
+  #app .touch-enabled .hud-toast,
+  #app .touch-enabled .interact-chip {
+    bottom: auto;
+    top: 24%;
+  }
+  #app .result-card {
+    padding-top: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  #app .touch-key {
+    width: clamp(42px, 13dvh, 60px);
+    height: clamp(42px, 13dvh, 60px);
+  }
+  #app .touch-cluster {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  #app .touch-enabled .hud-weather,
+  #app .touch-enabled .skill-chip {
+    top: 44px;
+  }
+  #app .hud-loot {
+    margin-top: 3px;
+  }
+  #app .touch-enabled .hud-toast,
+  #app .touch-enabled .interact-chip {
+    top: auto;
+    bottom: 1%;
+    left: 40%;
+    max-width: 34%;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+  }
+  #app .touch-enabled .interact-chip span {
+    white-space: normal;
+  }
+}
+@media (orientation: portrait) {
+  #app .hud-title:not([hidden]),
+  #app .boss-hud:not([hidden]) {
+    top: 99px;
+    display: flex;
+    width: auto;
+    min-width: 38%;
+    max-width: 88%;
+  }
+  #app .boss-hud:not([hidden]) {
+    width: 65%;
+    flex-direction: column;
+  }
+  #app .weather-warning {
+    top: 150px;
+    max-width: 90%;
+  }
+  #app .hud-weather strong {
+    display: block;
+  }
+  #app .touch-enabled :is(.hud-toast, .interact-chip) {
+    top: auto;
+    bottom: 23%;
+    max-width: 96%;
+  }
+  #app .touch-enabled .touch-controls {
+    bottom: max(4dvh, var(--safe-bottom));
+  }
+  #app .hud-hearts {
+    gap: 1px;
+  }
+}
+/* Moonlit title, with the menu in the shade of the left-hand tree. */
+#app .title-stage {
+  justify-content: center;
+}
+#app .title-canvas canvas {
+  object-position: 67% 79%;
+}
+#app .title-canvas .canvas-vignette {
+  background: linear-gradient(90deg, #041821db, #081e28a1 33%, transparent 61%);
+}
+#app .title-poster {
+  width: 49%;
+  max-width: none;
+  margin: 0;
+  align-items: flex-start;
+  padding: 0 0 0 7vw;
+  gap: clamp(20px, 5.2dvh, 58px);
+}
+#app .game-logo {
+  font-size: min(7.2vw, 13.5dvh);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  letter-spacing: 0.025em;
+}
+#app .title-menu {
+  width: max-content;
+  align-items: flex-start;
+  gap: clamp(0px, 0.9dvh, 10px);
+}
+#app .title-menu .menu-btn {
+  width: auto;
+  min-height: clamp(36px, 6.6dvh, 62px);
+  padding: 0 22px 0 0;
+  gap: 14px;
+  overflow: visible;
+  background: none;
+  border: none;
+  box-shadow: none;
+  text-shadow: 0 2px 4px #092128;
+  font: 700 clamp(16px, 2.5dvh, 26px) / 1.25 var(--font-display);
+  letter-spacing: 0.14em;
+  transition:
+    color 0.15s,
+    transform 0.15s;
+}
+#app .title-menu .menu-btn::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 15px;
+  background: transparent;
+  border-radius: 95% 5% 95% 5%;
+  transform: rotate(12deg);
+}
+#app .title-menu .menu-btn--primary,
+#app .title-menu .menu-btn:is(:focus-visible, :hover) {
+  color: #ffda74;
+}
+#app .title-menu .menu-btn--primary::before,
+#app .title-menu .menu-btn:is(:focus-visible, :hover)::before {
+  background: linear-gradient(145deg, #f7e466 50%, #ecab34 51%);
+  box-shadow: 0 0 16px #ffb23070;
+}
+#app
+  .title-menu:has(.menu-btn:not(.menu-btn--primary):is(:focus-visible, :hover))
+  .menu-btn--primary::before {
+  opacity: 0;
+}
+#app .title-menu .menu-btn:is(:focus-visible, :hover) {
+  transform: translateX(5px);
+}
+#app .title-menu .menu-btn--primary {
+  font-size: clamp(20px, 3.2dvh, 34px);
+}
+#app .title-controls-note {
+  position: absolute;
+  left: 7vw;
+  bottom: 4%;
+  padding: 0;
+  font-size: clamp(11px, 1vw, 15px);
+}
+@media (max-height: 545px), (max-width: 860px) {
+  #app .title-controls-note {
+    display: none;
+  }
+}
+@media (orientation: portrait) {
+  #app .title-stage {
+    justify-content: flex-start;
+  }
+  #app .title-canvas canvas {
+    object-position: 85% 100%;
+  }
+  #app .title-canvas .canvas-vignette {
+    background: linear-gradient(150deg, #051825ec 8%, #051825a1 40%, transparent 74%);
+  }
+  #app .title-poster {
+    width: 100%;
+    padding: calc(var(--safe-y) + 9dvh) 0 0 6vw;
+    gap: 2.4dvh;
+  }
+  #app .game-logo {
+    font-size: 14.8vw;
+  }
+  #app .title-menu .menu-btn {
+    min-height: clamp(40px, 5.7dvh, 55px);
+    font-size: clamp(17px, 2.4dvh, 23px);
+  }
+  #app .title-menu .menu-btn--primary {
+    font-size: clamp(20px, 3.1dvh, 30px);
+  }
+  #app .title-menu {
+    gap: 0;
+  }
+}
+@media (max-height: 350px) {
+  #app .title-menu .menu-btn {
+    min-height: 30px;
+  }
+  #app .title-poster {
+    gap: 10px;
+  }
+}
+/* The cottage is part of the scene, with a ledger over the right side. */
+#app .hub-canvas {
+  z-index: -1;
+}
+#app .hub-canvas canvas {
+  object-position: 25% 69%;
+}
+#app .hub-header {
+  position: relative;
+  top: 0;
+  gap: 14px;
+  background: linear-gradient(#081b23cb, transparent);
+  box-shadow: none;
+  border: none;
+  padding: var(--safe-y) calc(var(--safe-x) + 48px) 16px var(--safe-x);
+}
+#app .hub-header .icon-btn {
+  border: 1px solid #fff1bd59;
+  border-radius: 50%;
+  background: #0c252edb;
+  box-shadow: none;
+  height: 40px;
+  width: 40px;
+}
+#app .hub-header-actions {
+  gap: 8px;
+}
+#app .hub-brand h1 {
+  font-size: clamp(19px, 2.1vw, 32px);
+  text-shadow: 0 2px 5px #061c1b;
+}
+#app .hub-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(375px, 41%);
+  gap: 3vw;
+  width: 100%;
+  margin: 0;
+  padding: 0 max(2.5vw, var(--safe-x)) max(3dvh, var(--safe-bottom));
+  align-items: end;
+}
+#app .hub-stage-column {
+  min-width: 0;
+}
+#app .hub-panel {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  width: 100%;
+  max-width: 640px;
+  justify-self: end;
+  align-self: center;
+}
+#app .hub-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+#app .hub-progress-line {
+  display: none;
+}
+#app .hub-banter {
+  box-shadow: 0 4px 18px #1d190d47;
+  border-radius: 6px 17px 8px 14px;
+  max-width: 790px;
+}
+#app .hub-banter .btn {
+  min-height: 46px;
+}
+#app .hub-panel .upgrade-list {
+  gap: 0;
+}
+#app .upgrade-card {
+  background: none;
+  border: none;
+  border-top: 1px solid #8f63275e;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 14px 0;
+}
+#app .upgrade-glyph {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  width: 43px;
+  height: 43px;
+}
+#app .level-pips {
+  flex: none;
+  gap: 5px;
+}
+#app .level-pips i {
+  width: 10px;
+  height: 15px;
+  transform: rotate(28deg);
+  border-radius: 90% 6% 90% 6%;
+  background: #b9a5796b;
+}
+#app .level-pips i.is-on {
+  background: #4b8a3f;
+}
+#app .upgrade-foot {
+  align-items: center;
+  margin: 2px 0 0 53px;
+}
+#app .upgrade-costs {
+  margin: 0;
+}
+#app .cost-chip {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+}
+#app .upgrade-title h3 {
+  font-size: 16px;
+}
+#app .effect-label {
+  font-size: 13px;
+}
+#app .micro-label:before {
+  content: none;
+}
+@media (orientation: portrait), (max-width: 619px) {
+  #app .hub-screen {
+    display: flex;
+    flex-direction: column;
+  }
+  #app .hub-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+  #app .hub-brand {
+    display: none;
+  }
+  #app .hub-header .resource-bar {
+    order: 0;
+    flex: 1;
+    min-width: 0;
+    gap: 3px;
+    display: flex;
+    width: auto;
+    margin: 0;
+  }
+  #app .hub-header .resource-chip {
+    padding: 3px;
+    gap: 1px;
+  }
+  #app .hub-header .resource-name {
+    display: none;
+  }
+  #app .hub-header-actions {
+    display: flex;
+    position: static;
+    width: auto;
+    margin: 0;
+  }
+  #app .hub-layout {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 var(--safe-x) var(--safe-bottom);
+  }
+  #app .hub-canvas canvas {
+    object-position: 50% 70%;
+  }
+  #app .hub-canvas {
+    height: 55%;
+  }
+  #app .hub-layout::before {
+    content: '';
+    position: fixed;
+    inset: 50% 0 0;
+    background: linear-gradient(transparent, #19372b 9%);
+    z-index: -1;
+  }
+  #app .hub-stage-column {
+    width: 100%;
+  }
+  #app .hub-panel {
+    max-width: none;
+    height: 51dvh;
+    flex: 0 1 51dvh;
+  }
+  #app .hub-banter {
+    padding: 7px;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+  }
+  #app .hub-banter .portrait {
+    width: 43px;
+    height: 43px;
+  }
+  #app .hub-banter .btn {
+    grid-column: 1/-1;
+    min-height: 38px;
+  }
+  #app .hub-banter p {
+    font-size: 12px;
+  }
+  #app .upgrade-foot {
+    margin-left: 0;
+  }
+  #app .hub-banter .micro-label {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #app .hub-header {
+    display: flex;
+    flex-wrap: nowrap;
+    padding-bottom: 3px;
+  }
+  #app .hub-brand {
+    display: none;
+  }
+  #app .hub-header .resource-bar {
+    width: auto;
+    flex: 1;
+    margin: 0;
+    order: 0;
+  }
+  #app .hub-header-actions {
+    position: static;
+    display: flex;
+    gap: 8px;
+    margin: 0;
+  }
+  #app .hub-layout {
+    display: grid;
+    grid-template-columns: 1fr 45%;
+    gap: 12px;
+    padding: 0 var(--safe-x) var(--safe-bottom);
+  }
+  #app .hub-banter {
+    display: block;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  #app .hub-banter .banter-copy,
+  #app .hub-banter .portrait {
+    display: none;
+  }
+  #app .hub-banter .btn {
+    width: 100%;
+    min-height: 40px;
+    margin: 0;
+  }
+  #app .hub-tabs {
+    padding: 0;
+    gap: 2px;
+  }
+  #app .hub-tab {
+    font-size: 12px;
+    min-height: 34px;
+    padding: 4px;
+  }
+  #app .hub-panel {
+    height: 100%;
+  }
+}
